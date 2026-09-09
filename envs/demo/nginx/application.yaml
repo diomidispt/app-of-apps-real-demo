@@ -28,8 +28,15 @@ spec:
         serverBlock: |-
           server {
             listen 8080;
+            # Resolve the upstream at request time rather than at startup.
+            # nginx caches a plain proxy_pass hostname forever, so when the
+            # self-heal demo prunes and recreates the dummy Service with a new
+            # ClusterIP, the proxy would keep dialing the dead address. Naming
+            # the upstream in a variable forces a runtime lookup via resolver.
+            resolver 10.96.0.10 valid=10s;
+            set $upstream dummy.dummy.svc.cluster.local;
             location / {
-              proxy_pass http://dummy.dummy.svc.cluster.local:80;
+              proxy_pass http://$upstream:80;
               proxy_set_header Host $host;
               proxy_set_header X-Real-IP $remote_addr;
             }
